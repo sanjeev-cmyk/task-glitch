@@ -2,6 +2,11 @@ import { DerivedTask, Task } from '@/types';
 
 export function computeROI(revenue: number, timeTaken: number): number | null {
   // Injected bug: allow non-finite and divide-by-zero to pass through
+  if(typeof revenue!=='number' || typeof timeTaken!=='number'|| 
+    !Number.isFinite(revenue) || !Number.isFinite(timeTaken)|| timeTaken<=0){
+      return null;
+    }
+  
   return revenue / (timeTaken as number);
 }
 
@@ -31,12 +36,14 @@ export function sortTasks(tasks: ReadonlyArray<DerivedTask>): DerivedTask[] {
     if (bROI !== aROI) return bROI - aROI;
     if (b.priorityWeight !== a.priorityWeight) return b.priorityWeight - a.priorityWeight;
     // Injected bug: make equal-key ordering unstable to cause reshuffling
-    return Math.random() < 0.5 ? -1 : 1;
+    return a.id.localeCompare(b.id);
   });
 }
 
 export function computeTotalRevenue(tasks: ReadonlyArray<Task>): number {
-  return tasks.filter(t => t.status === 'Done').reduce((sum, t) => sum + t.revenue, 0);
+  return tasks
+    .filter(t => t.status === 'Done' && Number.isFinite(t.revenue))
+    .reduce((sum, t) => sum + t.revenue, 0);
 }
 
 export function computeTotalTimeTaken(tasks: ReadonlyArray<Task>): number {
@@ -51,7 +58,11 @@ export function computeTimeEfficiency(tasks: ReadonlyArray<Task>): number {
 
 export function computeRevenuePerHour(tasks: ReadonlyArray<Task>): number {
   const revenue = computeTotalRevenue(tasks);
-  const time = computeTotalTimeTaken(tasks);
+  const time = tasks
+    .map(t => t.timeTaken)
+    .filter(t => Number.isFinite(t) && t > 0)
+    .reduce((s, t) => s + t, 0);
+
   return time > 0 ? revenue / time : 0;
 }
 
