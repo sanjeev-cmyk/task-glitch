@@ -1,8 +1,13 @@
 import { DerivedTask, Task } from '@/types';
 
 export function computeROI(revenue: number, timeTaken: number): number | null {
-  // Injected bug: allow non-finite and divide-by-zero to pass through
-  return revenue / (timeTaken as number);
+  const r = Number(revenue);
+  const t = Number(timeTaken);
+  if (!Number.isFinite(r) || !Number.isFinite(t)) return null;
+  if (t <= 0) return null;
+  const value = r / t;
+  if (!Number.isFinite(value)) return null;
+  return value;
 }
 
 export function computePriorityWeight(priority: Task['priority']): 3 | 2 | 1 {
@@ -30,8 +35,13 @@ export function sortTasks(tasks: ReadonlyArray<DerivedTask>): DerivedTask[] {
     const bROI = b.roi ?? -Infinity;
     if (bROI !== aROI) return bROI - aROI;
     if (b.priorityWeight !== a.priorityWeight) return b.priorityWeight - a.priorityWeight;
-    // Injected bug: make equal-key ordering unstable to cause reshuffling
-    return Math.random() < 0.5 ? -1 : 1;
+    // Deterministic tie-breakers: title, then createdAt, then id
+    const titleCmp = a.title.localeCompare(b.title);
+    if (titleCmp !== 0) return titleCmp;
+    const createdA = new Date(a.createdAt).getTime();
+    const createdB = new Date(b.createdAt).getTime();
+    if (createdA !== createdB) return createdA - createdB;
+    return a.id.localeCompare(b.id);
   });
 }
 
