@@ -165,4 +165,3 @@ export function computeCohortRevenue(tasks: ReadonlyArray<Task>): Array<{ week: 
   return rows.sort((a, b) => a.week.localeCompare(b.week));
 }
 
-
